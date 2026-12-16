@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 
 type Language = "mn" | "en";
-type View = "home" | "participant" | "researcher" | "memory";
+type View = "home" | "participant" | "researcher" | "memory" | "attention";
 type Stage = "study" | "question" | "complete";
 type SessionRecord = {
   sessionId: string;
   participantCode: string;
-  task: "memory";
+  task: "memory" | "attention";
+  correctSelections?: number;
+  errors?: number;
+  misses?: number;
+  targetCount?: number;
   startedAt: string;
   completedAt: string;
   language: Language;
@@ -54,7 +58,10 @@ const copy = {
     footer: "Судалгааны прототип · Туршилтын өгөгдөл зөвхөн энэ browser-д хадгалагдана",
     taskComing: "Энэ даалгаврыг дараагийн хөгжүүлэлтийн үе шатанд нэмнэ.",
     date: "Огноо", accuracy: "Нарийвчлал", target: "Зорилтот дүрс", answer: "Хариулт",
-    language: "Хэл"
+    language: "Хэл",
+    attentionTitle: "Анхаарал төвлөрүүлэх даалгавар", attentionPrompt: "Доорх тэмдэгтүүдээс зорилтот тэмдэгтийг олж, таарсан бүх тэмдэгтийг сонгоорой.",
+    targetInstruction: "Сонгох тэмдэгт", selected: "Сонгосон", hits: "Зөв сонголт", errors: "Буруу сонголт", misses: "Алгассан",
+    attentionSaved: "Анхаарлын даалгаврын энэ оролдлого тусдаа сессээр хадгалагдлаа.", openAttention: "Даалгаврыг эхлүүлэх", taskName: "Даалгавар"
   },
   en: {
     eyebrow: "RESEARCH PROTOTYPE", title: "Cognitive Research Platform",
@@ -82,7 +89,10 @@ const copy = {
     footer: "Research prototype · Demo data is stored in this browser only",
     taskComing: "This task will be added in a later development stage.",
     date: "Date", accuracy: "Accuracy", target: "Target", answer: "Answer",
-    language: "Language"
+    language: "Language",
+    attentionTitle: "Attention finder", attentionPrompt: "Find the target symbol below and select every matching symbol in the grid.",
+    targetInstruction: "Target symbol", selected: "Selected", hits: "Correct selections", errors: "Incorrect selections", misses: "Missed targets",
+    attentionSaved: "This attention-task attempt was saved as its own session.", openAttention: "Start task", taskName: "Task"
   }
 };
 
@@ -127,6 +137,10 @@ export default function App() {
   const [startedMs, setStartedMs] = useState(0);
   const [questionStartedMs, setQuestionStartedMs] = useState(0);
   const [responseMs, setResponseMs] = useState(0);
+  const [attentionTarget, setAttentionTarget] = useState("●");
+  const [attentionGrid, setAttentionGrid] = useState<string[]>([]);
+  const [selectedCells, setSelectedCells] = useState<number[]>([]);
+  const [attentionStats, setAttentionStats] = useState({ hits: 0, errors: 0, misses: 0, targetCount: 0 });
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const t = copy[language];
 
@@ -146,9 +160,13 @@ export default function App() {
   ];
 
   function openMemory() {
-    setStage("study");
-    setAnswerId("");
+    startSession();
     setView("memory");
+  }
+
+  function openAttention() {
+    startAttentionSession();
+    setView("attention");
   }
 
   function startSession() {
@@ -159,6 +177,42 @@ export default function App() {
     setStartedMs(Date.now());
     setResponseMs(0);
     setStage("study");
+  }
+
+  function startAttentionSession() {
+    const symbols = ["◆", "▲", "■", "★"];
+    const target = ["●", ...symbols][Math.floor(Math.random() * 5)];
+    const distractors = ["●", ...symbols].filter((symbol) => symbol !== target);
+    const cells = [target, target, target, target, target];
+    while (cells.length < 25) cells.push(distractors[Math.floor(Math.random() * distractors.length)]);
+    for (let i = cells.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cells[i], cells[j]] = [cells[j], cells[i]];
+    }
+    setAttentionTarget(target); setAttentionGrid(cells); setSelectedCells([]);
+    setAttentionStats({ hits: 0, errors: 0, misses: 0, targetCount: 5 });
+    setStartedAt(new Date().toISOString()); setStartedMs(Date.now()); setResponseMs(0); setStage("study");
+  }
+
+  function toggleCell(index: number) {
+    setSelectedCells((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index]);
+  }
+
+  function completeAttentionSession() {
+    const now = Date.now();
+    const targetIndexes = attentionGrid.map((symbol, index) => symbol === attentionTarget ? index : -1).filter((index) => index >= 0);
+    const hits = selectedCells.filter((index) => targetIndexes.includes(index)).length;
+    const errors = selectedCells.filter((index) => !targetIndexes.includes(index)).length;
+    const misses = targetIndexes.length - hits;
+    const responseTimeMs = Math.max(0, now - questionStartedMs);
+    const record: SessionRecord = {
+      sessionId: makeId(), participantCode: participantCode.trim() || "UNASSIGNED", task: "attention",
+      startedAt, completedAt: new Date(now).toISOString(), language, target: attentionTarget,
+      answer: selectedCells.slice().sort((a, b) => a - b).join(";"), correct: errors === 0 && misses === 0,
+      responseTimeMs, durationMs: Math.max(0, now - startedMs), correctSelections: hits, errors, misses, targetCount: targetIndexes.length
+    };
+    const next = [record, ...readSessions()]; localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); setSessions(next);
+    setResponseMs(responseTimeMs); setAttentionStats({ hits, errors, misses, targetCount: targetIndexes.length }); setStage("complete");
   }
 
   function showQuestion() {
@@ -230,6 +284,7 @@ export default function App() {
                 <div className="task-icon">{["◉", "⌕", "▤", "◐", "◇"][index]}</div><div className="task-number">0{index + 1}</div>
                 <h3>{task.title}</h3><p>{task.description}</p>
                 {index === 0 && <button className="text-link" onClick={openMemory}>{t.startMemory} →</button>}
+                {index === 1 && <button className="text-link" onClick={openAttention}>{t.openAttention} →</button>}
               </article>)}
             </div>
           </section>
@@ -240,7 +295,18 @@ export default function App() {
           <div className="task-panel"><p className="eyebrow">{t.prototype}</p><h1>{t.participantArea}</h1><p className="panel-intro">{t.participantInfo}</p>
             <label className="field-label" htmlFor="participant-code">{t.participantCode}</label>
             <input id="participant-code" className="text-field" value={participantCode} onChange={(event) => setParticipantCode(event.target.value)} placeholder={t.codePlaceholder} maxLength={40} />
-            <button className="button button-primary" onClick={openMemory}>{t.startMemory}<span>→</span></button>
+            <div className="hero-actions"><button className="button button-primary" onClick={openMemory}>{t.startMemory}<span>→</span></button><button className="button button-secondary" onClick={openAttention}>{t.openAttention}<span>→</span></button></div>
+          </div>
+        </section>}
+
+        {view === "attention" && <section className="subpage">
+          <button className="back-button" onClick={goHome}>← {t.back}</button>
+          <div className="task-panel attention-panel"><p className="eyebrow">{t.prototype} · ATTENTION</p><h1>{t.attentionTitle}</h1>
+            {stage === "study" && <><p className="panel-intro">{t.attentionPrompt}</p><div className="target-instruction"><span>{t.targetInstruction}</span><strong>{attentionTarget}</strong></div><button className="button button-primary" onClick={() => { setQuestionStartedMs(Date.now()); setStage("question"); }}>{t.continue}<span>→</span></button></>}
+            {stage === "question" && <><p className="panel-intro">{t.targetInstruction}: <strong className="inline-target">{attentionTarget}</strong></p><div className="attention-grid">{attentionGrid.map((symbol, index) => <button type="button" key={index} aria-label={`Cell ${index + 1}: ${symbol}`} aria-pressed={selectedCells.includes(index)} className={selectedCells.includes(index) ? "attention-cell attention-cell-selected" : "attention-cell"} onClick={() => toggleCell(index)}>{symbol}</button>)}</div><p className="selection-count">{t.selected}: {selectedCells.length}</p><button className="button button-primary" onClick={completeAttentionSession}>{t.submit}<span>→</span></button></>}
+            {stage === "complete" && <><div className="result-mark">{attentionStats.errors === 0 && attentionStats.misses === 0 ? "✓" : "•"}</div><p className="panel-intro">{t.attentionSaved}</p><div className="session-summary">
+              <div><small>{t.sessionId}</small><strong>{sessions[0]?.sessionId}</strong></div><div><small>{t.hits}</small><strong>{attentionStats.hits} / {attentionStats.targetCount}</strong></div><div><small>{t.errors}</small><strong>{attentionStats.errors}</strong></div><div><small>{t.misses}</small><strong>{attentionStats.misses}</strong></div><div><small>{t.response}</small><strong>{(responseMs / 1000).toFixed(2)} s</strong></div><div><small>{t.duration}</small><strong>{((Date.now() - startedMs) / 1000).toFixed(2)} s</strong></div>
+            </div><button className="button button-primary" onClick={startAttentionSession}>{t.newSession}<span>↻</span></button></>}
           </div>
         </section>}
 
@@ -284,10 +350,10 @@ export default function App() {
             <p className="eyebrow">{t.prototype}</p><h1>{t.researcherTitle}</h1><p className="panel-intro">{t.researcherInfo}</p>
             <div className="researcher-toolbar"><div className="session-count"><strong>{sessions.length}</strong><span>{t.sessionCount}</span></div><button className="button button-primary" disabled={!sessions.length} onClick={() => downloadCsv(sessions)}>{t.export}<span>↓</span></button></div>
             {sessions.length === 0 ? <p className="empty-state">{t.noSessions}</p> : <div className="table-wrap"><table className="session-table">
-              <thead><tr><th>{t.sessionId}</th><th>{t.participant}</th><th>{t.date}</th><th>{t.accuracy}</th><th>{t.response}</th><th>{t.language}</th></tr></thead>
+              <thead><tr><th>{t.sessionId}</th><th>{t.taskName}</th><th>{t.participant}</th><th>{t.date}</th><th>{t.accuracy}</th><th>{t.response}</th><th>{t.language}</th></tr></thead>
               <tbody>{sessions.map((record) => <tr key={record.sessionId}>
-                <td><code>{record.sessionId.slice(0, 8)}</code></td><td>{record.participantCode}</td><td>{new Date(record.completedAt).toLocaleString()}</td>
-                <td>{record.correct ? "1 / 1" : "0 / 1"}</td><td>{(record.responseTimeMs / 1000).toFixed(2)} s</td><td>{record.language.toUpperCase()}</td>
+                <td><code>{record.sessionId.slice(0, 8)}</code></td><td>{record.task === "memory" ? t.memory : t.attention}</td><td>{record.participantCode}</td><td>{new Date(record.completedAt).toLocaleString()}</td>
+                <td>{record.task === "attention" ? `${record.correctSelections ?? 0}/${record.targetCount ?? 0} · ${record.errors ?? 0} err · ${record.misses ?? 0} miss` : record.correct ? "1 / 1" : "0 / 1"}</td><td>{(record.responseTimeMs / 1000).toFixed(2)} s</td><td>{record.language.toUpperCase()}</td>
               </tr>)}</tbody>
             </table></div>}
           </div>
