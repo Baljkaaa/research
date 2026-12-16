@@ -240,7 +240,7 @@ export default function App() {
           <div className="task-panel"><p className="eyebrow">{t.prototype}</p><h1>{t.participantArea}</h1><p className="panel-intro">{t.participantInfo}</p>
             <label className="field-label" htmlFor="participant-code">{t.participantCode}</label>
             <input id="participant-code" className="text-field" value={participantCode} onChange={(event) => setParticipantCode(event.target.value)} placeholder={t.codePlaceholder} maxLength={40} />
-            <button className="button button-primary" onClick={() => { openMemory(); startSession(); }}>{t.startMemory}<span>→</span></button>
+            <button className="button button-primary" onClick={openMemory}>{t.startMemory}<span>→</span></button>
           </div>
         </section>}
 
