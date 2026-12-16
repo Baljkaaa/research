@@ -131,3 +131,14 @@ h1, h2, h3 { font-family: Manrope, "Arial", sans-serif; }
   .researcher-toolbar { align-items: flex-start; flex-direction: column; }
   .researcher-toolbar .button { width: 100%; }
 }
+
+
+/* Attention Finder task */
+.target-instruction { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 25px auto; padding: 18px; max-width: 320px; border: 1px solid var(--line); border-radius: 10px; background: #f5f8f6; color: var(--muted); font-size: 12px; }
+.target-instruction strong, .inline-target { color: var(--teal); font-size: 30px; line-height: 1; }
+.attention-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 430px; margin: 20px auto 12px; }
+.attention-cell { aspect-ratio: 1; min-width: 0; border: 1px solid #dce6e1; border-radius: 9px; background: #fbfcfb; color: var(--ink); font-size: clamp(19px, 4vw, 27px); cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
+.attention-cell:hover { border-color: var(--teal); transform: translateY(-1px); }
+.attention-cell-selected { border: 2px solid var(--teal); background: #e5f2ef; color: var(--teal); }
+.selection-count { margin: 8px 0 18px; color: var(--muted); font-size: 12px; text-align: center; }
+@media (max-width: 420px) { .attention-grid { gap: 5px; } .attention-cell { border-radius: 6px; } }
