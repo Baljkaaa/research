@@ -112,7 +112,7 @@ function makeId() {
 }
 
 function downloadCsv(records: SessionRecord[]) {
-  const headers = ["sessionId", "participantCode", "task", "startedAt", "completedAt", "language", "target", "answer", "correct", "responseTimeMs", "durationMs"];
+  const headers = ["sessionId", "participantCode", "task", "startedAt", "completedAt", "language", "target", "answer", "correct", "responseTimeMs", "durationMs", "correctSelections", "errors", "misses", "targetCount"];
   const rows = records.map((record) => headers.map((key) => {
     const value = String(record[key as keyof SessionRecord] ?? "");
     return `"${value.replace(/"/g, '""')}"`;
