@@ -103,3 +103,31 @@ h1, h2, h3 { font-family: Manrope, "Arial", sans-serif; }
   .task-grid { grid-template-columns: 1fr; }
   .hero-actions { flex-direction: column; align-items: stretch; }
 }
+
+
+/* Session recording and researcher dashboard */
+.field-label { display: block; margin: 0 0 8px; color: var(--ink); font-size: 12px; font-weight: 700; }
+.text-field { width: 100%; max-width: 420px; display: block; margin: 0 0 20px; padding: 13px 14px; color: var(--ink); background: #fbfcfb; border: 1px solid #dce6e1; border-radius: 8px; font: inherit; font-size: 13px; outline: none; }
+.text-field:focus { border-color: var(--teal); box-shadow: 0 0 0 3px #176c6814; }
+.button:disabled { cursor: not-allowed; opacity: .45; transform: none; }
+.session-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 22px 0 14px; }
+.session-summary > div { min-width: 0; padding: 13px; background: #f5f8f6; border: 1px solid var(--line); border-radius: 8px; }
+.session-summary small, .session-summary strong { display: block; }
+.session-summary small { margin-bottom: 7px; color: var(--muted); font-size: 10px; }
+.session-summary strong { overflow-wrap: anywhere; color: var(--ink); font-size: 12px; }
+.saved-message { margin: 12px 0 20px; color: var(--teal); font-size: 12px; font-weight: 600; }
+.researcher-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 25px 0 18px; padding: 15px; background: #f5f8f6; border: 1px solid var(--line); border-radius: 9px; }
+.session-count strong, .session-count span { display: block; }
+.session-count strong { color: var(--teal); font: 800 27px Manrope, sans-serif; }
+.session-count span { color: var(--muted); font-size: 11px; }
+.empty-state { padding: 28px 12px; color: var(--muted); text-align: center; font-size: 13px; }
+.table-wrap { width: 100%; overflow-x: auto; }
+.session-table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; }
+.session-table th { padding: 12px 10px; color: #667976; background: #f5f8f6; font-size: 10px; text-align: left; }
+.session-table td { padding: 13px 10px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.session-table code { color: var(--teal); font-size: 10px; }
+@media (max-width: 600px) {
+  .session-summary { grid-template-columns: 1fr; }
+  .researcher-toolbar { align-items: flex-start; flex-direction: column; }
+  .researcher-toolbar .button { width: 100%; }
+}
